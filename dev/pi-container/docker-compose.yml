@@ -1,0 +1,35 @@
+# Chengou — optional, dev-only Pi sandbox (see docs/adr/0001, CONTEXT.md "Sandbox").
+#
+# Runs the Pi coding agent in a container, bind-mounts THIS repo at /workspace so
+# Pi edits the real project, and points Pi at the *host's* ollama. Opt-in dev
+# tooling only — Docker is never a requisite for Chengou.
+#
+# No `version:` key on purpose (obsolete in Compose v2) and no Docker-only
+# features, so the recipe stays OCI-portable (Podman/nerdctl can run it too).
+
+services:
+  pi:
+    build: .
+    image: chengou-pi-sandbox
+    volumes:
+      # Bind-mount the REPO ROOT (two levels up), not dev/pi-container, so Pi
+      # edits the actual project. Write-through is bidirectional.
+      - ../../:/workspace
+      # Named volume keeps Pi's sessions/auth container-local and avoids
+      # exposing the host's ~/.pi/agent.
+      - pi-agent-home:/root/.pi/agent
+      # Inject the provider config read-only from the recipe. These deeper mount
+      # paths layer on top of the named volume above, so editing them takes
+      # effect on the next run with no rebuild.
+      - ./models.json:/root/.pi/agent/models.json:ro
+      - ./settings.json:/root/.pi/agent/settings.json:ro
+    # Harmless on Docker Desktop/macOS (host.docker.internal already resolves),
+    # REQUIRED on Linux for the container to reach host ollama.
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    # Pi is interactive by default; `docker compose run pi ...` gets a TTY.
+    stdin_open: true
+    tty: true
+
+volumes:
+  pi-agent-home:
