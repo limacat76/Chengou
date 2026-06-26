@@ -30,12 +30,15 @@ zero cloud keys.
   with a large context window (the agent's system prompt stalls a 4k `num_ctx`).
 - **No secrets in the image.** Verified Pi answers a prompt with no cloud API key
   in the environment (pure local ollama).
-- **Most wall-time is repo-reasoning, not overhead.** The same 4b model answered
-  a trivial prompt in **~14s with no `/workspace`** (≈ raw ollama's ~16s) but took
-  **~129s with the repo mounted** — because Pi is an Orchestrator (a coding agent)
-  that reads and reasons over the project before answering. Container/startup
-  overhead is negligible; this is the opposite of opencode, whose ~245s was
-  overhead even on a trivial prompt (see `.private/Evidence/opencode_slow.md`).
+- **The wall-time cost is agent behaviour, not overhead — and it is promptable.**
+  Controlled comparison, repo mounted at `/workspace` both times, only the prompt
+  changed: the 4b model took **~129s** on a trivial prompt normally, but **~20s**
+  when the prompt told it not to read/scan/analyze the workspace. (A run with no
+  `/workspace` mounted at all was **~14s**, ≈ raw ollama's ~16s.) So the minutes
+  are Pi *choosing* to explore the project as an Orchestrator (a coding agent),
+  not container/startup/inference overhead — and a prompt-level instruction
+  suppresses it. This is the opposite of opencode, whose ~245s was overhead even
+  on a trivial prompt (see `.private/Evidence/opencode_slow.md`).
 - **An unconstrained interactive Pi will edit `/workspace`.** During testing Pi
   treated a stray argument as a task and rewrote `AGENTS.md`. The Sandbox contained
   it — edits stayed inside the worktree, never reaching `main` — which is exactly
