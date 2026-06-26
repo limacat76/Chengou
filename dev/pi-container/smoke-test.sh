@@ -19,6 +19,11 @@ else echo "FAIL: no 'docker compose' or 'docker-compose' found"; exit 1; fi
 if command -v timeout >/dev/null 2>&1; then TIMEOUT="timeout"
 elif command -v gtimeout >/dev/null 2>&1; then TIMEOUT="gtimeout"   # macOS via coreutils
 else TIMEOUT=""; fi
+# Guard the model runs (steps 5-6): a hung Pi/ollama should fail, not block forever.
+# If neither timeout nor gtimeout is on the host, TIMED is empty and the runs are
+# simply unwrapped (best-effort) rather than failing the whole script.
+PI_TIMEOUT="${PI_TIMEOUT:-600}"
+TIMED="${TIMEOUT:+$TIMEOUT $PI_TIMEOUT}"
 
 pass() { echo "  PASS: $*"; }
 fail() { echo "  FAIL: $*"; exit 1; }
@@ -50,16 +55,17 @@ rm -f "../../.$MARK"
 echo "== Step 5: Pi -> ollama smoke ($MODEL) =="
 START=$(date +%s)
 echo "  prompt: $PROMPT"
-$COMPOSE run --rm --entrypoint pi pi -p "$PROMPT" --model "$MODEL" || fail "pi -p run failed"
+$TIMED $COMPOSE run --rm --entrypoint pi pi -p "$PROMPT" --model "$MODEL" \
+  || fail "pi -p run failed (or exceeded ${PI_TIMEOUT}s)"
 echo "  wall-time: $(( $(date +%s) - START ))s (compare vs opencode's ~245-324s baseline)"
 pass "Pi answered via host ollama"
 
 echo "== Step 6: no-secret check (no cloud key in env) =="
 START=$(date +%s)
-env -u ANTHROPIC_API_KEY -u OPENAI_API_KEY \
+$TIMED env -u ANTHROPIC_API_KEY -u OPENAI_API_KEY \
   $COMPOSE run --rm --entrypoint pi pi -p "$PROMPT" --model "$MODEL" \
   && pass "Pi answered with NO cloud API key (pure local ollama)" \
-  || fail "Pi needs a cloud key even for local-only — document what it requires"
+  || fail "Pi needs a cloud key even for local-only (or exceeded ${PI_TIMEOUT}s)"
 echo "  wall-time: $(( $(date +%s) - START ))s"
 
 echo
