@@ -69,6 +69,15 @@ prompt → same with no cloud key). Select the model with `--model` (default
 - Both files are bind-mounted read-only into `/root/.pi/agent`, so editing them
   here takes effect on the next `run` with no rebuild.
 
+**Keep `contextWindow` ≤ ollama's served window.** Each model's `contextWindow`
+in `models.json` (currently `131072`) must not exceed what the host ollama
+actually serves — i.e. `OLLAMA_CONTEXT_LENGTH` / the `CONTEXT` column in
+`ollama ps` (also `131072` here). `contextWindow` is only what *Pi* believes, and
+it sizes its prompts to `contextWindow − maxTokens`; if that exceeds ollama's
+`num_ctx`, ollama silently truncates the oldest tokens (your system prompt) and
+the agent degrades. If you raise `OLLAMA_CONTEXT_LENGTH`, bump `contextWindow` to
+match — not above. `maxTokens` (`32768`) is the per-turn output reserve.
+
 To use a different host model, add it to the `models` array in `models.json`
 (the `id` must match the ollama model name exactly, e.g. `granite4.1:8b`).
 
