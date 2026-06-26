@@ -49,11 +49,12 @@ docker compose run --rm pi -p "Summarize README.md" --model qwen3.5:4b
 
 `./smoke-test.sh` runs the full 6-step plan (runtime up → image builds →
 container reaches host ollama → mount write-through → Pi answers a throwaway
-prompt → same with no cloud key). Pass a model as `$1` (default `qwen3.5:4b`):
+prompt → same with no cloud key). Select the model with `--model` (default
+`qwen3.5:4b`):
 
 ```bash
-./smoke-test.sh            # fast (4b)
-./smoke-test.sh qwen3.5:9b
+./smoke-test.sh                      # fast (4b)
+./smoke-test.sh --model qwen3.5:9b
 ```
 
 ## How Pi is wired to ollama

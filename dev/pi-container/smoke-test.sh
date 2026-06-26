@@ -7,7 +7,16 @@
 # on 0.0.0.0:11434. See README.md for prerequisites.
 set -u
 
-MODEL="${1:-qwen3.5:4b}"
+MODEL="qwen3.5:4b"
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --model)   MODEL="${2:?--model requires a value}"; shift 2 ;;
+    --model=*) MODEL="${1#*=}"; shift ;;
+    -h|--help) echo "usage: $(basename "$0") [--model <name>]   (default: qwen3.5:4b)"; exit 0 ;;
+    *) echo "unknown argument: $1" >&2
+       echo "usage: $(basename "$0") [--model <name>]" >&2; exit 2 ;;
+  esac
+done
 PROMPT="Tell me something about the game wipeout from Psygnosis"
 cd "$(dirname "$0")"
 
